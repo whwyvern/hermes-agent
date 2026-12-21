@@ -1724,7 +1724,7 @@ const PREVIEW_LANGUAGE_BY_EXT = {
   '.zsh': 'shell'
 }
 
-function previewFileMetadata(filePath, mimeType) {
+function previewFileMetadata(filePath, mimeType, metadataOnly) {
   let byteSize = 0
   let binary = false
 
@@ -1732,7 +1732,7 @@ function previewFileMetadata(filePath, mimeType) {
     const stat = fs.statSync(filePath)
     byteSize = stat.size
 
-    if (!mimeType.startsWith('image/')) {
+    if (!metadataOnly && !mimeType.startsWith('image/')) {
       const fd = fs.openSync(filePath, 'r')
 
       try {
@@ -5435,7 +5435,7 @@ function decodedPathIfMissing(resolvedPath) {
   return decoded !== resolvedPath ? decoded : null
 }
 
-async function previewFileTarget(rawTarget, baseDir) {
+async function previewFileTarget(rawTarget, baseDir, metadataOnly) {
   const raw = String(rawTarget || '').trim()
   const base = baseDir ? path.resolve(expandUserPath(baseDir)) : resolveHermesCwd()
 
@@ -5509,7 +5509,7 @@ async function previewFileTarget(rawTarget, baseDir) {
   ;({ resolvedPath: resolved } = await resolveReadableFileForIpc(resolved, { purpose: 'Preview target' }))
 
   const mimeType = mimeTypeForPath(resolved)
-  const metadata = previewFileMetadata(resolved, mimeType)
+  const metadata = previewFileMetadata(resolved, mimeType, metadataOnly)
   const isHtml = PREVIEW_HTML_EXTENSIONS.has(ext)
   const isImage = mimeType.startsWith('image/')
   const isPdf = PREVIEW_PDF_EXTENSIONS.has(ext) || mimeType === 'application/pdf'
@@ -5530,7 +5530,7 @@ async function previewFileTarget(rawTarget, baseDir) {
   }
 }
 
-async function normalizePreviewTarget(rawTarget, baseDir) {
+async function normalizePreviewTarget(rawTarget, baseDir, options) {
   const raw = String(rawTarget || '').trim()
 
   if (!raw) {
@@ -5542,7 +5542,7 @@ async function normalizePreviewTarget(rawTarget, baseDir) {
       return previewHttpUrlTarget(raw)
     }
 
-    return await previewFileTarget(raw, baseDir)
+    return await previewFileTarget(raw, baseDir, options?.metadataOnly === true)
   } catch {
     return null
   }
@@ -15543,8 +15543,8 @@ ipcMain.handle('hermes:saveClipboardImage', async () => {
   return ''
 })
 
-ipcMain.handle('hermes:normalizePreviewTarget', (_event, target, baseDir) =>
-  normalizePreviewTarget(String(target || ''), baseDir ? String(baseDir) : '')
+ipcMain.handle('hermes:normalizePreviewTarget', (_event, target, baseDir, options) =>
+  normalizePreviewTarget(String(target || ''), baseDir ? String(baseDir) : '', options)
 )
 
 ipcMain.handle('hermes:watchPreviewFile', (event, url) => watchPreviewFile(event.sender, String(url || '')))
