@@ -246,14 +246,15 @@ export async function readDesktopDir(path: string, scope?: DesktopFsSessionScope
 export async function readDesktopFileText(
   path: string,
   scope?: DesktopFsSessionScope,
-  options?: boolean | { full?: boolean }
+  options?: boolean | { full?: boolean; workspaceRoot?: string }
 ): Promise<HermesReadFileTextResult> {
   const route = fsRoute(scope)
   const fullHtml = options === true
   const full = fullHtml || Boolean(typeof options === 'object' && options?.full)
 
   if (readsThisMachine(route)) {
-    const result = full ? await bridge().readFileText(path, { full: true }) : await bridge().readFileText(path)
+    const localOptions = fullHtml ? { full: true } : options || undefined
+    const result = localOptions ? await bridge().readFileText(path, localOptions) : await bridge().readFileText(path)
 
     if (isReadFileErrorResult(result)) {
       throwForReadErrorResult(result)

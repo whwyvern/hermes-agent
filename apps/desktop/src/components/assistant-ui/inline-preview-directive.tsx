@@ -396,7 +396,7 @@ function InlineHtmlFrame({
 
     let alive = true
 
-    void Promise.resolve(readDesktopFileText(path))
+    void Promise.resolve(readDesktopFileText(path, undefined, { workspaceRoot: cwd }))
       .then(result => {
         if (!alive) {
           return
@@ -419,7 +419,7 @@ function InlineHtmlFrame({
     return () => {
       alive = false
     }
-  }, [path, streaming])
+  }, [cwd, path, streaming])
 
   useEffect(() => {
     // Human-speed gate on widget intents. A closure local, not state: it's
